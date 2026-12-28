@@ -6,3 +6,4 @@ pytest
 pillow
 psycopg[binary]
 boto3
+gradio_client

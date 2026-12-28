@@ -1,7 +1,7 @@
 import logging
 import os
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from images import check_image
@@ -9,10 +9,10 @@ from auth import router as auth_router
 from catalog import router
 from limit import rate_limit
 from reset import router as reset_router
-from tryon import model
 from storage import router as storage_router
 
 load_dotenv()
+from tryon import model  # noqa: E402  (reads HF_TOKEN)
 MAX = 8_000_000  # characters of base64 per image
 app = FastAPI(title="VirtualFit AI")
 app.middleware("http")(rate_limit)
@@ -46,7 +46,15 @@ class TryOn(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "configured": bool(os.getenv("FASHN_API_KEY"))}
+    return {"ok": True, "configured": bool(os.getenv("HF_TOKEN") or os.getenv("FASHN_API_KEY"))}
+
+
+@app.get("/api/result/{job_id}")
+def result(job_id: str):
+    data = getattr(model, "results", {}).get(job_id)
+    if not data:
+        raise HTTPException(404, "Result not found")
+    return Response(data, media_type="image/png")
 
 
 @app.post("/api/tryon")
