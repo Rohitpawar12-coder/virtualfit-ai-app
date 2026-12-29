@@ -75,5 +75,7 @@ def delete(user=Depends(current_user)):
     if os.getenv("S3_BUCKET"):
         from storage import S3
         S3().delete_all(user["id"])
+    query("DELETE FROM garments WHERE id IN (SELECT garment_id FROM owners WHERE user_id=?)", (user["id"],))
+    query("DELETE FROM owners WHERE user_id=?", (user["id"],))
     for table, col in (("sessions", "user_id"), ("user_favorites", "user_id"), ("users", "id")):
         query(f"DELETE FROM {table} WHERE {col}=?", (user["id"],))

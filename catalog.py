@@ -24,14 +24,18 @@ class Favorite(BaseModel):
     garment_id: int
 
 
-def one(gid: int):
-    rows = query("SELECT * FROM garments WHERE id=?", (gid,))
+# shared samples have no owner; everything else is visible only to its owner
+MINE = "FROM garments g LEFT JOIN owners o ON o.garment_id=g.id WHERE (o.user_id IS NULL OR o.user_id=?)"
+
+
+def one(gid: int, user: dict):
+    rows = query(f"SELECT g.* {MINE} AND g.id=?", (user["id"], gid))
     if not rows:
         raise HTTPException(404, "Garment not found")
     return rows[0]
 
 
-COLS = "id,name,kind,gender,color,description"
+COLS = "g.id,g.name,g.kind,g.gender,g.color,g.description"
 
 
 @router.get("/categories")
@@ -40,8 +44,8 @@ def categories():
 
 
 @router.get("/garments")
-def garments():
-    return query(f"SELECT {COLS} FROM garments ORDER BY id DESC")
+def garments(user=Depends(current_user)):
+    return query(f"SELECT {COLS} {MINE} ORDER BY g.id DESC", (user["id"],))
 
 
 @router.post("/garments", status_code=201)
@@ -52,25 +56,25 @@ def add(g: Garment, user=Depends(current_user)):
 
 
 @router.get("/trending")
-def trending():
-    return query("SELECT g.id,g.name,g.kind,g.gender,g.color,g.description FROM garments g JOIN user_favorites f ON f.garment_id=g.id GROUP BY g.id ORDER BY COUNT(*) DESC LIMIT 6")
+def trending(user=Depends(current_user)):
+    return query(f"SELECT {COLS} FROM garments g JOIN user_favorites f ON f.garment_id=g.id AND f.user_id=? ORDER BY g.id DESC LIMIT 6", (user["id"],))
 
 
 @router.get("/garments/{gid}")
-def detail(gid: int):
-    return one(gid)
+def detail(gid: int, user=Depends(current_user)):
+    return one(gid, user)
 
 
 @router.get("/garments/{gid}/image")
-def image(gid: int):
-    head, data = one(gid)["image"].split(",", 1)
+def image(gid: int, user=Depends(current_user)):
+    head, data = one(gid, user)["image"].split(",", 1)
     return Response(base64.b64decode(data), media_type=head[5:].split(";")[0])
 
 
 @router.delete("/garments/{gid}", status_code=204)
 def remove(gid: int, user=Depends(current_user)):
     owner = query("SELECT user_id FROM owners WHERE garment_id=?", (gid,))
-    if owner and owner[0]["user_id"] != user["id"]:
+    if not owner or owner[0]["user_id"] != user["id"]:
         raise HTTPException(403, "Only the person who added this garment can delete it")
     query("DELETE FROM owners WHERE garment_id=?", (gid,))
     query("DELETE FROM user_favorites WHERE garment_id=?", (gid,))
@@ -84,7 +88,7 @@ def favorites(user=Depends(current_user)):
 
 @router.post("/favorites", status_code=201)
 def favorite(f: Favorite, user=Depends(current_user)):
-    one(f.garment_id)
+    one(f.garment_id, user)
     query("INSERT INTO user_favorites VALUES(?,?) ON CONFLICT DO NOTHING", (user["id"], f.garment_id))
     return {"id": f.garment_id}
 

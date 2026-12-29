@@ -1,7 +1,8 @@
 import logging
 import os
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
+from auth import current_user
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from images import check_image
@@ -58,12 +59,12 @@ def result(job_id: str):
 
 
 @app.post("/api/tryon")
-async def create(body: TryOn):
+async def create(body: TryOn, user=Depends(current_user)):
     return {"id": await model.submit(body.person, body.garment, body.category)}
 
 
 @app.get("/api/tryon/{job_id}")
-async def status(job_id: str):
+async def status(job_id: str, user=Depends(current_user)):
     if not job_id.replace("-", "").isalnum():
         raise HTTPException(400, "Bad job id")
     return await model.status(job_id)
