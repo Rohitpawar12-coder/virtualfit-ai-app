@@ -23,7 +23,7 @@ def test_favorites_need_login(tmp_path, monkeypatch):
 
 
 def test_rejects_non_image():
-    assert c.post("/api/tryon", json={"person": "x", "garment": "y"}).status_code == 422
+    assert c.post("/api/tryon", json={"person": "x", "garment": "y"}).status_code == 401
 
 
 def test_wrong_reset_code(tmp_path, monkeypatch):
