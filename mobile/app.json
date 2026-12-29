@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "VirtualFit AI",
+    "slug": "virtualfit-ai",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "scheme": "virtualfit",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.example.virtualfit",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/4/adaptive-icon.png",
+        "backgroundImage": "./assets/4/adaptive-bg.png"
+      },
+      "versionCode": 2
+    },
+    "ios": {
+      "bundleIdentifier": "com.example.virtualfit"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take your photo for try-on.",
+          "photosPermission": "Choose photos for try-on."
+        }
+      ],
+      "expo-sharing",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "95289d67-afb6-410b-b858-ce05bdfb68d3"
+      }
+    },
+    "icon": "./assets/4/icon.png"
+  }
+}
